@@ -1,0 +1,74 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("citizen") // "citizen" | "admin"
+  avatar    String?
+  createdAt DateTime @default(now())
+}
+
+model RoadReport {
+  id                 String             @id @default(uuid())
+  reportNumber       String             @unique // e.g. RDM-2026-00101
+  imageUrl           String
+  description        String?
+  latitude           Float
+  longitude          Float
+  address            String
+  city               String
+  damageType         String             // "Pothole", "Longitudinal Crack", "Transverse Crack", "Alligator Crack", "Surface Damage", "Road Edge Damage", "Other"
+  confidence         Float              // e.g. 0.94
+  severity           String             // "Low", "Medium", "High", "Critical"
+  severityScore      Float              // e.g. 8.5 (0 - 10)
+  priority           String             // "Low", "Medium", "High", "Critical"
+  priorityScore      Float              // e.g. 8.8 (0 - 10)
+  roadCondition      String             // "Good", "Fair", "Poor", "Hazardous"
+  affectedArea       String             // e.g. "1.8 m²"
+  aiExplanation      String
+  recommendedAction  String
+  repairUrgency      String             // e.g. "Within 24-48 hours"
+  status             String             @default("Reported") // "Reported", "Verified", "Assigned", "In Progress", "Completed"
+  reporterName       String?
+  reporterEmail      String?
+  detections         DamageDetection[]
+  maintenanceTask    MaintenanceTask?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model DamageDetection {
+  id            String     @id @default(uuid())
+  reportId      String
+  report        RoadReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  damageType    String
+  confidence    Float
+  severity      String
+  severityScore Float
+  boundingBox   String?    // JSON string e.g. {"x": 20, "y": 30, "w": 40, "h": 25}
+  createdAt     DateTime   @default(now())
+}
+
+model MaintenanceTask {
+  id                 String     @id @default(uuid())
+  reportId           String     @unique
+  report             RoadReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  assignedTeam       String
+  assignedTo         String?
+  startDate          DateTime?
+  expectedCompletion DateTime?
+  completedDate     DateTime?
+  status             String     @default("Pending") // "Pending", "Assigned", "In Progress", "Completed"
+  notes              String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+}
